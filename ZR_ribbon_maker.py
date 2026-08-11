@@ -1,7 +1,7 @@
 #----------------------------------------------------------------#
 #                       ZR Ribbon Maker                          #
 #                     Author : ZeeliA                            #
-#                       v.2026-04-02.002                         #
+#                       v.2026-07-13.002                         #
 #----------------------------------------------------------------#
 
 # Import modules and commands
@@ -10,47 +10,29 @@ import maya.cmds as cmds
 from ZR_nameCon import *
 from ZR_matrixRivet import *
 from ZR_twist_extractor import*
+from ZR_joint_labeling import*
 
 # ----------------------------------------------------------------
 # Function : Ribbon Maker
 # ----------------------------------------------------------------
 
-def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc) :
+def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc, joints_number) :
     
-    # Prompt Dialog
-    promptRibbon = cmds.promptDialog(
-        title="BRA Ribbon Maker",
-        message="Joint number :",
-        text="5",
-        style="integer",
-        button=["OK", "Cancel"],
-        defaultButton="OK",
-        cancelButton="Cancel",
-        dismissString="Cancel")
+    if joints_number <= 0 :
+        cmds.error("!!! Joint number should be 1 or more !!!")
 
-    if promptRibbon == "OK":
-
-    	jointNumberPrompt = cmds.promptDialog(query=True, text=True)
-    	jointNumber = int(jointNumberPrompt)
-    	
-    	if jointNumber <= 0 :
-    	    cmds.error("!!! Please enter a value of 1 or more !!!")
-
-	# Define the names
-
+    # Define the names
     startName = startObj.split("_")
     endName = endObj.split("_")
 
     # Create three curves (unless they already exist)
-
-
     startCurve = cmds.curve(degree=1, p=[(0, 1, 0), (0, -1, 0)], n = ZR_nameCon(startName[0], f"{startName[1]}Start", "curve"))
 
     midCurve = cmds.curve(degree=1, p=[(0, 1, 0), (0, -1, 0)], n = ZR_nameCon(endName[0], f"{endName[1]}Mid", "curve"))
 
     endCurve = cmds.curve(degree=1, p=[(0, 1, 0), (0, -1, 0)], n = ZR_nameCon(endName[0], f"{endName[1]}End", "curve"))
 
-	# Place the three curves and make them follow the objects
+    # Place the three curves and make them follow the objects
     blendMatrixEndNode = cmds.createNode("blendMatrix")
     cmds.connectAttr(f"{startObj}.worldMatrix[0]", f"{blendMatrixEndNode}.inputMatrix")
     cmds.connectAttr(f"{endObj}.worldMatrix[0]", f"{blendMatrixEndNode}.target[0].targetMatrix")
@@ -74,10 +56,10 @@ def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc) :
         cmds.parent(endCurve, "RIBBONS_CRV")
 
 
-	# Create the nurbSurface (linear)
+    # Create the nurbSurface (linear)
     ribbonBase = cmds.loft(startCurve, midCurve, endCurve, ch = 1, u = 1, d = 1)
 
-	# Rebuild the surface (U : degree 1, V : degree 3)
+    # Rebuild the surface (U : degree 1, V : degree 3)
     cmds.rebuildSurface(ribbonBase[0], du = 3, dv = 1, kr=0, su=3, sv = 0, ch = 1, rpo = 1)
     # Rebuild the surface (U : degree 1, V : degree 3 +  spans)
     cmds.rebuildSurface(ribbonBase[0], du = 3, dv = 1, kr=0, su=6, sv = 0, ch = 1, rpo = 1)
@@ -100,6 +82,8 @@ def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc) :
         # Needs update for the start twist 
         upVector = cmds.spaceLocator(name = ZR_nameCon(startName[0], startName[1], "locator"))
         cmds.matchTransform(upVector, startObj)
+        cmds.setAttr(f"{upVector[0]}.visibility",0)
+        cmds.parent(upVector, startObj)
 
         if startName[0] == "L" :
             cmds.move(0,5,0, upVector[0], r = True, os = True, wd = True)
@@ -127,25 +111,23 @@ def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc) :
         cmds.setAttr(f"{blendMatrixStartNode}.target[0].shearWeight", 0)
         cmds.connectAttr(f"{blendMatrixStartNode}.outputMatrix", f"{endCurve}.offsetParentMatrix", force = 1)
 
-
-
     elif twistOrder == "End" :
         twistExtractor = ZR_twist_extractor(endObj, "End")
 
-    for number in range(1, jointNumber+1) :
+    for number in range(1, joints_number+1) :
 
-        #Create a joint for each iteration of jointNumber
-        ribbonJoint = cmds.createNode("joint", n = ZR_nameCon(startName[0], startName[1]+ "Ribbon" + str(number), "joint"))
+        #Create a joint for each iteration of joints_number
+        ribbonJoint = cmds.createNode("joint", n = ZR_nameCon(startName[0], f"{startName[1]}Ribbon{str(number)}", "joint"))
 
-        rivetMatrix = ZR_matrixRivet(surfaceShape,(number*(1/(jointNumber+1))))
+        rivetMatrix = ZR_matrixRivet(surfaceShape,(number*(1/(joints_number+1))))
         
         cmds.connectAttr(f"{rivetMatrix}.output", f"{ribbonJoint}.offsetParentMatrix")
 
         # Twist connections
         if twistOrder == "Start" :
-            jointTwistCoef = ((number*(1/(jointNumber+1)))*(-1))
+            jointTwistCoef = ((number*(1/(joints_number+1)))*(-1))
         elif twistOrder == "End" :
-            jointTwistCoef = (number*(1/(jointNumber+1)))    
+            jointTwistCoef = (number*(1/(joints_number+1)))    
         
         twistCoefNode = cmds.createNode("multDoubleLinear")
         cmds.connectAttr((f"{twistExtractor}.rotateX"), (f"{twistCoefNode}.input1"))
@@ -153,14 +135,38 @@ def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc) :
         cmds.connectAttr(f"{twistCoefNode}.output", f"{ribbonJoint}.rotateX")
         
         # Scale connections
-        
         cmds.connectAttr("C_main_ctl.scale", f"{ribbonJoint}.scale")
 
-
+        # Label new joint
+        ZR_joint_labeling(ribbonJoint)
+        
         # Place the joint inside the hierarchy
         if cmds.objExists("RIBBONS_JNT") == 1 :
             cmds.parent(ribbonJoint, "RIBBONS_JNT")
+            
+    #Create joints at the start and end of the ribbon
+    
+    start_joint = cmds.createNode("joint", n = ZR_nameCon(startName[0], f"{startName[1]}RibbonStart", "joint"))
+    start_matrix = ZR_matrixRivet(surfaceShape,0)
+    cmds.connectAttr(f"{start_matrix}.output", f"{start_joint}.offsetParentMatrix")
+    cmds.connectAttr("C_main_ctl.scale", f"{start_joint}.scale")
 
+    end_joint = cmds.createNode("joint", n = ZR_nameCon(endName[0], f"{endName[1]}RibbonEnd", "joint"))
+    end_matrix = ZR_matrixRivet(surfaceShape,1)
+    cmds.connectAttr(f"{end_matrix}.output", f"{end_joint}.offsetParentMatrix")
+    cmds.connectAttr(f"{twistExtractor}.rotateX", f"{end_joint}.rotateX")
+    cmds.connectAttr("C_main_ctl.scale", f"{end_joint}.scale")
+    
+    ZR_joint_labeling(start_joint)
+    ZR_joint_labeling(end_joint)
+    
+    # Place the start and end joints inside the hierarchy
+    if cmds.objExists("RIBBONS_JNT") == 1 :
+        cmds.parent(start_joint, "RIBBONS_JNT")
+        cmds.parent(end_joint, "RIBBONS_JNT")
+    
+    
+    
     # Return the three curves
     return(startCurve, midCurve, endCurve)
 
@@ -170,14 +176,14 @@ def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc) :
 
 def ZR_ribbonSelection ():
 
-	sel = cmds.ls(sl = True)
+    sel = cmds.ls(sl = True)
 
     # Define start and end of the ribbon using the selection
 
-	if len(sel) != 2 :
-		cmds.error("You need to select a start and end object")
+    if len(sel) != 2 :
+        cmds.error("You need to select a start and end object")
 
-	else : 
-		startObj = sel[0]
-		endObj = sel[1]
-		ZR_ribbon_maker(startObj, endObj)
+    else : 
+        startObj = sel[0]
+        endObj = sel[1]
+        ZR_ribbon_maker(startObj, endObj)
