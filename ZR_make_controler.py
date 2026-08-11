@@ -6,9 +6,6 @@
 
 import maya.cmds as cmds
 
-from PySide2 import QtWidgets
-from PySide2 import QtCore
-
 from ZR_nameCon import *
 from ZR_controller_shapes import *
 
@@ -17,7 +14,7 @@ from ZR_controller_shapes import *
 # Function : Creating a controller
 #---------------------------------------------------------------
 
-def ZR_make_controler(object, shape) :
+def ZR_make_controler(object, shape, name) :
     
     # Declare size variable
     sizeValue = 10
@@ -29,19 +26,33 @@ def ZR_make_controler(object, shape) :
  
     # Create controller
     ctrlBase = chosen_shape(shape)
+    cmds.matchTransform(ctrlBase, object)
     
     # Create controller's offset group
-    grpBase = cmds.group(ctrlBase)
+    grpBase = cmds.group(empty = True)
     
     # MatchTransform group on the chosen object
     cmds.matchTransform(grpBase, object)
+    cmds.parent(ctrlBase, grpBase)
     
     # Find controller's shape
     ctrlShape = cmds.listRelatives(ctrlBase, shapes=1)
 
     # Enable display override
     cmds.setAttr(f"{ctrlShape[0]}.overrideEnabled", 1)
+
+    # Check for joint label and rename
+    if name != "" :
+        obj_name = name
+        
+    else :
+            
+        if cmds.objectType(object) == "joint" :
+            obj_name = cmds.getAttr(f"{object}.otherType")
     
+        else : 
+            obj_name = object
+   
     # Find X position of the controller
     spacePosition = cmds.xform(grpBase, query=1, translation=1, worldSpace=1)
     side = ""
@@ -59,22 +70,34 @@ def ZR_make_controler(object, shape) :
     # Else, overrideColor = 17 (Yellow)
     else :
         cmds.setAttr(f"{ctrlShape[0]}.overrideColor", 17)
+        side = "center"
     
     # If "CONTROLLERS" group exists, store controller
     if cmds.objExists("CONTROLLERS") == 1 :
         cmds.parent(grpBase, "CONTROLLERS")
-    
-    # Rename
-    #objectName = object.split("_")
 
-    #if len(objectName) > 1 :
-        #newName = objectName[1]
-
-    #else :
-        #newName = objectName[0]
+    # Rename the controller and group accordingly
     
-    ctrl = cmds.rename(ctrlBase, ZR_nameCon(side, object, "controller"))
-    grp = cmds.rename(grpBase, ZR_nameCon(side, object, "group"))
+    ctrl = cmds.rename(ctrlBase, ZR_nameCon(side, obj_name, "controller"))
+    grp = cmds.rename(grpBase, ZR_nameCon(side, obj_name, "group"))
+
+    # Store data 
+
+    cmds.addAttr(ctrl, ln = "Object_Name", dataType = "string")
+    cmds.setAttr(f"{ctrl}.Object_Name", obj_name, type = "string")
+    cmds.addAttr(grp, ln = "Object_Name", dataType = "string")
+    cmds.setAttr(f"{grp}.Object_Name", obj_name, type = "string")
+
+    cmds.addAttr(ctrl, ln = "Object_Side", dataType = "string")
+    cmds.setAttr(f"{ctrl}.Object_Side", side, type = "string")
+    cmds.addAttr(grp, ln = "Object_Side", dataType = "string")
+    cmds.setAttr(f"{grp}.Object_Side", side, type = "string")
+
+    cmds.addAttr(ctrl, ln = "Object_type", dataType = "string")
+    cmds.setAttr(f"{ctrl}.Object_type", "controller", type = "string")
+    cmds.addAttr(grp, ln = "Object_type", dataType = "string")
+    cmds.setAttr(f"{grp}.Object_type", "group", type = "string")
+
     
     # Return the name of the controller and offset group
     return(ctrl, grp)
@@ -84,7 +107,7 @@ def ZR_make_controler(object, shape) :
 # Function : Creating a controler on selection
 #---------------------------------------------------------------
 
-def ZR_makeControlerSelection(shape) :
+def ZR_makeControlerSelection(shape,name) :
 
     # List selection
     sel = cmds.ls(sl=1)
@@ -96,109 +119,168 @@ def ZR_makeControlerSelection(shape) :
     else :   
         # For each selected objects, create a controller
         for object in sel :
-            ZR_make_controler(object,shape)
+            ZR_make_controler(object,shape,name)
             
+
 #---------------------------------------------------------------
-# Window UI to create the controllers on selection
+# Function : Renaming selection
 #---------------------------------------------------------------
-            
-class MakeControllerGui(QtWidgets.QDialog):
-    def __init__(self, parent: QtWidgets.QWidget=None):
-        super().__init__(parent=None)
-        self.init_ui()
 
-        self.setWindowTitle(f"Make Controller {__version__}")
-        
-    def init_ui(self):
-        main_layout = QtWidgets.QVBoxLayout()
+def ZR_rename_selection(name):
 
-        shape_list_label = QtWidgets.QLabel("Controller shape")
-        main_layout.addWidget(shape_list_label)
-        cube_button = QtWidgets.QPushButton("Cube")
-        main_layout.addWidget(cube_button)
-        sphere_button = QtWidgets.QPushButton("Sphere")
-        main_layout.addWidget(sphere_button)
-        square_button = QtWidgets.QPushButton("Square")
-        main_layout.addWidget(square_button)
-        triangle_button = QtWidgets.QPushButton("Triangle")
-        main_layout.addWidget(triangle_button)
-        stick_button = QtWidgets.QPushButton("Stick")
-        main_layout.addWidget(stick_button)
-        plus_button = QtWidgets.QPushButton("Plus")
-        main_layout.addWidget(plus_button)
-        single_arrow_button = QtWidgets.QPushButton("Single Arrow")
-        main_layout.addWidget(single_arrow_button)
-        cross_arrow_button = QtWidgets.QPushButton("Cross")
-        main_layout.addWidget(cross_arrow_button)
-        target_circle_button = QtWidgets.QPushButton("Target")
-        main_layout.addWidget(target_circle_button)
-        circle_button = QtWidgets.QPushButton("Circle")
-        main_layout.addWidget(circle_button)
-        half_circle_button = QtWidgets.QPushButton("Half-circle")
-        main_layout.addWidget(half_circle_button)
-
-        self.setLayout(main_layout)
-        
-        # Signal/Slots
-        
-        cube_button.clicked.connect(self.on_cube_button_clicked)
-        sphere_button.clicked.connect(self.on_sphere_button_clicked)
-        square_button.clicked.connect(self.on_square_button_clicked)
-        triangle_button.clicked.connect(self.on_triangle_button_clicked)
-        stick_button.clicked.connect(self.on_stick_button_clicked)
-        plus_button.clicked.connect(self.on_plus_button_clicked)
-        single_arrow_button.clicked.connect(self.on_single_arrow_button_clicked)
-        cross_arrow_button.clicked.connect(self.on_cross_arrow_button_clicked)
-        target_circle_button.clicked.connect(self.on_target_circle_button_clicked)
-        circle_button.clicked.connect(self.on_circle_button_clicked)
-        half_circle_button.clicked.connect(self.on_half_circle_button_clicked)        
+    # List selection
+    sel = cmds.ls(sl=1)
     
-    def on_cube_button_clicked(self):
-        shape = cube
-        ZR_makeControlerSelection(shape)
+    # Check : Is there a selection ?
+    if len(sel) == 0 :
+        cmds.error("!!! No object selected. Please select one object or more !!!")
+
+    else : 
+
+        for each in sel :
+
+            # Check object data
+
+            obj_type = cmds.getAttr(f"{each}.Object_type")
+            obj_side = cmds.getAttr(f"{each}.Object_Side")
+
+            if obj_type == "group" :
+
+                # Look for the parented controller
+
+                child_ctrl = cmds.listRelatives(each, c = True)
+                child_type = cmds.getAttr(f"{child_ctrl[0]}.Object_type")
+                child_side = cmds.getAttr(f"{child_ctrl[0]}.Object_Side")
+
+                # Rename 
+
+                renamed_group = cmds.rename(each, ZR_nameCon(obj_side, name, obj_type))
+                renamed_ctrl = cmds.rename(child_ctrl[0], ZR_nameCon(child_side, name, child_type))
+
+            elif obj_type == "controller" :
+
+                # Look for offset group
+
+                parent_group = cmds.listRelatives(each, p = True)
+                parent_type = cmds.getAttr(f"{parent_group[0]}.Object_type")
+                parent_side = cmds.getAttr(f"{parent_group[0]}.Object_Side")
+
+                # Rename 
+
+                renamed_ctrl = cmds.rename(each, ZR_nameCon(obj_side, name, obj_type))
+                renamed_group = cmds.rename(parent_group[0], ZR_nameCon(parent_side, name, parent_type))
+                
+            # Update data
+            
+            cmds.setAttr(f"{renamed_ctrl}.Object_Name", name, type = "string")
+            cmds.setAttr(f"{renamed_group}.Object_Name", name, type = "string")
+
+
+#---------------------------------------------------------------
+# Function : Change color on selection
+#---------------------------------------------------------------
+
+def ZR_change_selection_color(new_color) :
+
+    # List selection
+    sel = cmds.ls(sl=1)
+    
+    # Check : Is there a selection ?
+    if len(sel) == 0 :
+        cmds.error("!!! No object selected. Please select one object or more !!!")
         
-    def on_sphere_button_clicked(self):
-        shape = sphere_shape
-        ZR_makeControlerSelection(shape)
+    else :   
+        # For each selected objects, find the shape and set attribute
+        for object in sel :
+            shape = cmds.listRelatives(object, c = True, s = True)
+            cmds.setAttr(f"{shape[0]}.overrideEnabled", 1)
+            cmds.setAttr(f"{shape[0]}.overrideColor", new_color)
+
+#---------------------------------------------------------------
+# Function : Set Always Draw on Top attribute on selection
+#---------------------------------------------------------------
+
+def ZR_draw_on_top_selection() :
+
+    # List selection
+    sel = cmds.ls(sl=1)
+    
+    # Check : Is there a selection ?
+    if len(sel) == 0 :
+        cmds.error("!!! No object selected. Please select one object or more !!!")
         
-    def on_square_button_clicked(self):
-        shape = square
-        ZR_makeControlerSelection(shape)
+    else :   
+        # For each selected objects, find the shape and set attribute
+        for object in sel :
+            shape = cmds.listRelatives(object, c = True, s = True)
+            cmds.setAttr(f"{shape[0]}.alwaysDrawOnTop", 1)
 
-    def on_triangle_button_clicked(self):
-        shape = triangle
-        ZR_makeControlerSelection(shape)
+#---------------------------------------------------------------
+# Function : Change shape on selected controller
+#---------------------------------------------------------------
 
-    def on_stick_button_clicked(self):
-        shape = stick
-        ZR_makeControlerSelection(shape)
+def ZR_change_shape_selection(shape) :
+
+    # List selection
+    sel = cmds.ls(sl=1)
+    
+    # Check : Is there a selection ?
+    if len(sel) < 1 :
+        cmds.error("!!! No object selected. Please select one object or more !!!")
         
-    def on_plus_button_clicked(self):
-        shape = plus_shape
-        ZR_makeControlerSelection(shape)
+    else :
+        for each in sel :
+            
+            # Create a new shape
+            new_controller = chosen_shape(shape)
+                    
+            # Delete the old shape
+            old_shape = cmds.listRelatives(each, c = True, s = True)
+            old_color = cmds.getAttr(f"{old_shape[0]}.overrideColor")
+            cmds.delete(old_shape)
+            
+            # Parent new shape to selected controller
+            new_shape = cmds.listRelatives(new_controller, c = True, s = True)
+            cmds.setAttr(f"{new_shape[0]}.overrideEnabled", 1)
+            cmds.setAttr(f"{new_shape[0]}.overrideColor", old_color)
+            cmds.parent(new_shape, each, r = True, s = True)
+            cmds.delete(new_controller)
+
+            
+#---------------------------------------------------------------
+# Function : Mirror the selected controller
+#--------------------------------------------------------------
+
+def ZR_mirror_selection():
+    
+    sel = cmds.ls(sl = True)
+
+    for each in sel :
+        name_split = each.split("_")
+        side = name_split[0]
+        name = name_split[1]
+    
+        if side == "L" :
+            new_side = "R"
+            new_colour = 13
         
-    def on_single_arrow_button_clicked(self):
-        shape = single_arrow
-        ZR_makeControlerSelection(shape)
+        elif side == "R":
+            new_side = "L"
+            new_colour = 6
 
-    def on_cross_arrow_button_clicked(self):
-        shape = cross_arrow
-        ZR_makeControlerSelection(shape)
+        old_group = cmds.listRelatives(each, p = True)
 
-    def on_target_circle_button_clicked(self):
-        shape = target_circle
-        ZR_makeControlerSelection(shape)
+        parent_name = old_group[0].split("_")
 
-    def on_circle_button_clicked(self):
-        shape = circle_shape
-        ZR_makeControlerSelection(shape)  
+        new_group = cmds.duplicate(old_group, n = ZR_nameCon(new_side, name, "group"), rc = True)
+        new_child = cmds.listRelatives(new_group, c= True)
+        new_controller = cmds.rename(new_child[0], ZR_nameCon(new_side, name, "controller"))
 
-    def on_half_circle_button_clicked(self):
-        shape = half_circle
-        ZR_makeControlerSelection(shape)  
+        obj_children = cmds.listRelatives(new_controller, ad = True)
+        obj_shape = obj_children[0]
 
+        cmds.setAttr(f"{obj_shape}.overrideColor", new_colour)
 
-def create_controller_window() :
-    __version__ = 3.0
-    d = MakeControllerGui()
-    d.show()
+        orient_group = cmds.group(empty = True, n = ZR_nameCon(new_side, f"{name}Orient", "group"))
+        cmds.parent(new_group[0], orient_group)
+        cmds.setAttr(f"{orient_group}.scaleX", -1)
