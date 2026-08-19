@@ -2,7 +2,7 @@
 
 Small tools to improve (Maya) rigging efficiency and speed up the process (skinning not included, yet 😜:)
 
-## Description
+## 🗒️ Description
 
 Collection of scripts to automate repetitive tasks and create light-weight rigs with (primarily) matrix-based set-ups.
 
@@ -37,6 +37,9 @@ Clone the repo
 ```
 https://github.com/ZeeliA25/ZR-Rigging-tools.git
 ```
+
+Or download the zip and unzip it where you want 😉
+
 ## ✨ Features
 
 - Clean PyQT UIs 
