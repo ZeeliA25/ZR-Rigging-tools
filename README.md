@@ -1,6 +1,6 @@
 # **ZR Rigging Tools**
 
-Small tools to improve (Maya) rigging efficiency and speed up the process (skinning not included ;p)
+Small tools to improve (Maya) rigging efficiency and speed up the process (skinning not included, yet 😜:)
 
 ## Description
 
@@ -28,12 +28,15 @@ Components :
 ## 📸 Demo
 
 [ZR IKFK complete demo](https://youtu.be/8ArKfE7can8)
+
 [ZR Make Controler complete demo](https://youtu.be/sXUnjhDxY0M)
 
 ## 📦 Installation
 
-Clone the repo and install dependencies:
-
+Clone the repo 
+```
+https://github.com/ZeeliA25/ZR-Rigging-tools.git
+```
 ## ✨ Features
 
 - Clean PyQT UIs 
