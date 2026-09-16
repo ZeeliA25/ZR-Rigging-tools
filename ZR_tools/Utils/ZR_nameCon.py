@@ -65,15 +65,24 @@ def ZR_nameCon(objSpace, objName, objType):
 
 		elif objSpace == "L" :
 			objSpaceName = "L"
+			
+		elif objSpace == "Left":
+		    objSpaceName = "L"
 
 		elif objSpace == "right" :
 			objSpaceName = "R"
+			
+		elif objSpace == "Right" :
+		    objSpaceName = "R"
 
 		elif objSpace == "R" :
 			objSpaceName = "R"
 
 		elif objSpace == "center" :
 			objSpaceName = "C"
+			
+		elif objSpace == "Center" :
+		    objSpaceName = "C"
 		
 		elif objSpace == "C" :
 			objSpaceName = "C"
