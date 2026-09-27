@@ -113,12 +113,12 @@ def ZR_IKFK(side, limb_type, mirror_value, reverse_value, ribbon_value, ribbon_0
     #---------------------------------------------------------------
     
     # Creation of controllers for : shoulder / elbow / wrist
-    dadCtlBase = ZR_make_controler(dadSK, circle_shape, dadName)
-    sonCtlBase = ZR_make_controler(sonSK, circle_shape, sonName)
-    grandsonCtlBase = ZR_make_controler(grandsonSK, circle_shape, grandsonName)
+    dadCtlBase = ZR_make_controler(dadSK, circle_shape, dadName, 1)
+    sonCtlBase = ZR_make_controler(sonSK, circle_shape, sonName, 1)
+    grandsonCtlBase = ZR_make_controler(grandsonSK, circle_shape, grandsonName, 1)
     
     if limb_type == "leg" :
-        cousinCtlBase = ZR_make_controler(cousinSK, half_circle_shape, digit)
+        cousinCtlBase = ZR_make_controler(cousinSK, half_circle_shape, digit, 1)
         cousinCtl = cousinCtlBase[0]
         cousinGrp = cousinCtlBase[1]
     
@@ -134,7 +134,7 @@ def ZR_IKFK(side, limb_type, mirror_value, reverse_value, ribbon_value, ribbon_0
     grandsonGrp = grandsonCtlBase[1]
     
     # Creation of FK pole vector
-    FKpvBase = ZR_make_controler(sonSK, sphere_shape, f"FK{limb_type}PV")
+    FKpvBase = ZR_make_controler(sonSK, sphere_shape, f"FK{limb_type}PV", 1)
     FKpvCtl = FKpvBase[0]
     FKpvGrp = FKpvBase[1]
     
@@ -257,12 +257,12 @@ def ZR_IKFK(side, limb_type, mirror_value, reverse_value, ribbon_value, ribbon_0
         
     else :
         
-        handIKbase = ZR_make_controler(grandsonIK, cube_shape, limb)
+        handIKbase = ZR_make_controler(grandsonIK, cube_shape, limb, 1)
         handIKctl = handIKbase[0]
         handIKgrp = handIKbase[1]
     
     # Create pole vector
-    pvBase = ZR_make_controler(sonIK, sphere_shape, f"IK{limb_type}PV")
+    pvBase = ZR_make_controler(sonIK, sphere_shape, f"IK{limb_type}PV", 1)
     pvCtl = pvBase[0]
     pvGrp = pvBase[1]
     
@@ -466,9 +466,9 @@ def ZR_IKFK(side, limb_type, mirror_value, reverse_value, ribbon_value, ribbon_0
             midRibCtlBase = ZR_mirror(ZR_nameCon(reverse_side, f"{sonName}Ribbon", "controller"))
         
         else :
-            dadRibCtlbase = ZR_make_controler(dadCurves[1], square_shape, ZR_nameCon(side, f"upper{limb_type}Ribbon", "controller"))
-            sonRibCtlBase = ZR_make_controler(sonCurves[1], square_shape, ZR_nameCon(side, f"lower{limb_type}Ribbon", "controller"))
-            midRibCtlBase = ZR_make_controler(dadCurves[2], sphere_shape, ZR_nameCon(side, f"{sonName}Ribbon", "controller"))
+            dadRibCtlbase = ZR_make_controler(dadCurves[1], square_shape, ZR_nameCon(side, f"upper{limb_type}Ribbon", "controller"), 1)
+            sonRibCtlBase = ZR_make_controler(sonCurves[1], square_shape, ZR_nameCon(side, f"lower{limb_type}Ribbon", "controller"), 1)
+            midRibCtlBase = ZR_make_controler(dadCurves[2], sphere_shape, ZR_nameCon(side, f"{sonName}Ribbon", "controller"), 1)
         
         dadRibCtl = cmds.rename(dadRibCtlbase[0], ZR_nameCon(side, f"upper{limb_type}Ribbon", "controller")) 
         dadRibGrp = cmds.rename(dadRibCtlbase[1], ZR_nameCon(side, f"upper{limb_type}Ribbon", "group")) 
