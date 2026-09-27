@@ -11,7 +11,7 @@ import sys
 
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QGridLayout, QLabel, QHBoxLayout, \
-    QPushButton, QFrame, QLineEdit
+    QPushButton, QFrame, QLineEdit, QSlider
 from PySide6.QtCore import Qt
 
 
@@ -34,6 +34,8 @@ class MainWindow(QMainWindow):
         self.init_ui()
 
         self.setWindowTitle("ZR Make Controllers")
+        
+        self.size_value = 1
 
     def init_ui(self):
         
@@ -142,6 +144,26 @@ class MainWindow(QMainWindow):
 
         layout1.addWidget(name_label)
         layout1.addWidget(self.name_edit)
+        
+        layout1.addWidget(QHLine())
+        
+        size_label = QLabel("Size")
+        size_label.setAlignment(Qt.AlignmentFlag.AlignTop)
+        size_label.setMaximumHeight(20)
+        
+        layout1.addWidget(size_label)       
+        
+        size_layout = QHBoxLayout()
+        self.size_slider = QSlider(Qt.Orientation.Horizontal)
+        self.size_slider.setRange(1,25)
+        self.size_result = QLabel("1")
+        self.size_result.setMinimumWidth(50)
+        self.size_result.setMaximumWidth(50)
+        self.size_result.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        size_layout.addWidget(self.size_slider)
+        size_layout.addWidget(self.size_result)
+        
+        layout1.addLayout(size_layout)
 
         layout4 = QVBoxLayout()
 
@@ -151,8 +173,10 @@ class MainWindow(QMainWindow):
         function_label = QLabel("Functions")
         function_label.setMaximumHeight(20)
         function_label.setAlignment(Qt.AlignmentFlag.AlignTop)
+        function_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.create_button = QPushButton("Create")
         self.rename_button = QPushButton("Rename")
+        self.resize_button = QPushButton("Resize")
         self.mirror_button = QPushButton("Mirror")
         self.replace_button = QPushButton("Replace")
         self.draw_on_top_button = QPushButton("Always Draw on Top")
@@ -161,6 +185,7 @@ class MainWindow(QMainWindow):
         layout4.addWidget(self.create_button)
         layout4.addWidget(self.rename_button)
         layout4.addWidget(self.replace_button)
+        layout4.addWidget(self.resize_button)
         layout4.addWidget(self.mirror_button)
         layout4.addWidget(self.draw_on_top_button)
 
@@ -208,7 +233,8 @@ class MainWindow(QMainWindow):
         self.mirror_button.clicked.connect(self.on_mirror_clicked)
         self.replace_button.clicked.connect(self.on_replace_clicked)
         self.draw_on_top_button.clicked.connect(self.on_draw_on_top_clicked)
-        self.rename_button.clicked.connect(self.on_rename_clicked)        
+        self.rename_button.clicked.connect(self.on_rename_clicked)
+        self.resize_button.clicked.connect(self.on_resized_clicked)        
 
         self.deepblue_button.clicked.connect(self.on_deepblue_button_clicked)
         self.blue_button.clicked.connect(self.on_blue_button_clicked)
@@ -220,6 +246,8 @@ class MainWindow(QMainWindow):
         self.yellow_button.clicked.connect(self.on_yellow_button_clicked)
         self.green_button.clicked.connect(self.on_green_button_clicked)
         self.lightgreen_button.clicked.connect(self.on_lightgreen_button_clicked)
+        
+        self.size_slider.valueChanged.connect(self.update_size_result)
 
         # When return is pressed the text typed in the line edit goes to the typed_name function
         self.name_edit.returnPressed.connect(self.typed_name)
@@ -304,7 +332,9 @@ class MainWindow(QMainWindow):
     def on_create_button_clicked(self):
         queried_shape = self.selected_shape()
         queried_name = self.typed_name()
-        ZR_makeControlerSelection(queried_shape, queried_name)
+        queried_size = self.size_result.text()
+        print(queried_shape, queried_name, queried_size)
+        ZR_makeControlerSelection(queried_shape, queried_name, float(queried_size))
 
     def on_mirror_clicked(self):
         ZR_mirror_selection()
@@ -319,6 +349,12 @@ class MainWindow(QMainWindow):
     def on_rename_clicked(self):
         queried_name = self.typed_name()
         ZR_rename_selection(queried_name)
+        
+    def on_resized_clicked(self):
+        new_size = self.size_value
+        new_size = self.size_result.text()
+        print(new_size)
+        ZR_resize_ctl(float(new_size))
 
     def on_deepblue_button_clicked(self):
         new_color = 5
@@ -359,6 +395,11 @@ class MainWindow(QMainWindow):
     def on_lightgreen_button_clicked(self):
         new_color = 19
         ZR_change_selection_color(new_color)
+        
+    def update_size_result(self, new_size):
+        self.size_value = new_size
+        self.size_result.setText(str(new_size))
+        
 
 if __name__ == "__main__":
     window = MainWindow()
