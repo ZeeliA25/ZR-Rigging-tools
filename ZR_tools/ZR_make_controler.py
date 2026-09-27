@@ -14,19 +14,26 @@ from ZR_controller_shapes import *
 # Function : Creating a controller
 #---------------------------------------------------------------
 
-def ZR_make_controler(object, shape, name) :
+def ZR_make_controler(object, shape, name, size) :
     
-    # Declare size variable
-    sizeValue = 10
-    
-    # If "main" controller exists, fetch character size
+    # Fetch character size
     mainCtrl = ZR_nameCon("", "main", "controller")    
     if cmds.objExists(mainCtrl) == 1 :
-        sizeValue = cmds.getAttr(f"{mainCtrl}.GEO_SIZE")
+        basic_size = cmds.getAttr(f"{mainCtrl}.GEO_SIZE")
+
+    if size == "" :
+        size = basic_size
  
     # Create controller
     ctrlBase = chosen_shape(shape)
     cmds.matchTransform(ctrlBase, object)
+
+    # Re-size the controller
+
+    cmds.setAttr(f"{ctrlBase}.scaleX", size)
+    cmds.setAttr(f"{ctrlBase}.scaleY", size)
+    cmds.setAttr(f"{ctrlBase}.scaleZ", size)
+    cmds.makeIdentity(ctrlBase, a = True)
     
     # Create controller's offset group
     grpBase = cmds.group(empty = True)
@@ -97,6 +104,9 @@ def ZR_make_controler(object, shape, name) :
     cmds.setAttr(f"{ctrl}.Object_type", "controller", type = "string")
     cmds.addAttr(grp, ln = "Object_type", dataType = "string")
     cmds.setAttr(f"{grp}.Object_type", "group", type = "string")
+    
+    cmds.addAttr(ctrl, ln = "Object_Size", attributeType = "float")
+    cmds.setAttr(f"{ctrl}.Object_Size", size)
 
     
     # Return the name of the controller and offset group
@@ -107,7 +117,7 @@ def ZR_make_controler(object, shape, name) :
 # Function : Creating a controler on selection
 #---------------------------------------------------------------
 
-def ZR_makeControlerSelection(shape,name) :
+def ZR_makeControlerSelection(shape,name, size) :
 
     # List selection
     sel = cmds.ls(sl=1)
@@ -119,7 +129,7 @@ def ZR_makeControlerSelection(shape,name) :
     else :   
         # For each selected objects, create a controller
         for object in sel :
-            ZR_make_controler(object,shape,name)
+            ZR_make_controler(object,shape,name,size)
             
 
 #---------------------------------------------------------------
@@ -175,7 +185,26 @@ def ZR_rename_selection(name):
             cmds.setAttr(f"{renamed_ctrl}.Object_Name", name, type = "string")
             cmds.setAttr(f"{renamed_group}.Object_Name", name, type = "string")
 
+#---------------------------------------------------------------
+# Function : Resizing a controler on selection
+#---------------------------------------------------------------
 
+def ZR_resize_ctl(size_value) :
+    
+    sel = cmds.ls(sl = True)
+    
+    for each in sel :
+        original_size = cmds.getAttr(f"{each}.Object_Size")
+        new_size = size_value/original_size
+        cmds.setAttr(f"{each}.scaleX", new_size)
+        cmds.setAttr(f"{each}.scaleY", new_size)
+        cmds.setAttr(f"{each}.scaleZ", new_size)
+        cmds.makeIdentity(each, a = True)
+    
+    # Update data
+            
+        cmds.setAttr(f"{each}.Object_Size", size_value)
+    
 #---------------------------------------------------------------
 # Function : Change color on selection
 #---------------------------------------------------------------
