@@ -8,7 +8,7 @@
 
 import maya.cmds as cmds
 from ZR_nameCon import *
-from ZR_matrixRivet import *
+from ZR_matrix_rivet import *
 from ZR_twist_extractor import*
 from ZR_joint_labeling import*
 
@@ -119,7 +119,7 @@ def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc, joints_number) :
         #Create a joint for each iteration of joints_number
         ribbonJoint = cmds.createNode("joint", n = ZR_nameCon(startName[0], f"{startName[1]}Ribbon{str(number)}", "joint"))
 
-        rivetMatrix = ZR_matrixRivet(surfaceShape,(number*(1/(joints_number+1))))
+        rivetMatrix = ZR_matrix_rivet(surfaceShape,(number*(1/(joints_number+1))))
         
         cmds.connectAttr(f"{rivetMatrix}.output", f"{ribbonJoint}.offsetParentMatrix")
 
@@ -147,12 +147,12 @@ def ZR_ribbon_maker(startObj, endObj, twistOrder, globalLoc, joints_number) :
     #Create joints at the start and end of the ribbon
     
     start_joint = cmds.createNode("joint", n = ZR_nameCon(startName[0], f"{startName[1]}RibbonStart", "joint"))
-    start_matrix = ZR_matrixRivet(surfaceShape,0)
+    start_matrix = ZR_matrix_rivet(surfaceShape,0)
     cmds.connectAttr(f"{start_matrix}.output", f"{start_joint}.offsetParentMatrix")
     cmds.connectAttr("C_main_ctl.scale", f"{start_joint}.scale")
 
     end_joint = cmds.createNode("joint", n = ZR_nameCon(endName[0], f"{endName[1]}RibbonEnd", "joint"))
-    end_matrix = ZR_matrixRivet(surfaceShape,1)
+    end_matrix = ZR_matrix_rivet(surfaceShape,1)
     cmds.connectAttr(f"{end_matrix}.output", f"{end_joint}.offsetParentMatrix")
     cmds.connectAttr(f"{twistExtractor}.rotateX", f"{end_joint}.rotateX")
     cmds.connectAttr("C_main_ctl.scale", f"{end_joint}.scale")
