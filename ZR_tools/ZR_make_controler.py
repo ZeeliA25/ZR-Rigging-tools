@@ -21,20 +21,20 @@ def ZR_make_controler(object, shape, name, size) :
     if cmds.objExists(mainCtrl) == 1 :
         basic_size = cmds.getAttr(f"{mainCtrl}.GEO_SIZE")
 
-    if size == "" :
+    if size == 0 :
         size = basic_size
  
     # Create controller
     ctrlBase = chosen_shape(shape)
-    cmds.matchTransform(ctrlBase, object)
-
+    
     # Re-size the controller
 
     cmds.setAttr(f"{ctrlBase}.scaleX", size)
     cmds.setAttr(f"{ctrlBase}.scaleY", size)
     cmds.setAttr(f"{ctrlBase}.scaleZ", size)
     cmds.makeIdentity(ctrlBase, a = True)
-    
+    cmds.matchTransform(ctrlBase, object)
+
     # Create controller's offset group
     grpBase = cmds.group(empty = True)
     
@@ -54,8 +54,10 @@ def ZR_make_controler(object, shape, name, size) :
         
     else :
             
-        if cmds.objectType(object) == "joint" :
-            obj_name = cmds.getAttr(f"{object}.otherType")
+        if cmds.objectType(object) == "joint":
+            
+            if (cmds.objectType(object) == "joint" and cmds.getAttr(f"{object}.type") != 0):
+                obj_name = cmds.getAttr(f"{object}.otherType")
     
         else : 
             obj_name = object
@@ -125,6 +127,13 @@ def ZR_makeControlerSelection(shape,name, size) :
     # Check : Is there a selection ?
     if len(sel) == 0 :
         cmds.error("!!! No object selected. Please select one object or more !!!")
+        
+    elif len(sel) > 1 :
+        object_number = 0 
+        for object in sel :
+            ZR_make_controler(object,shape,f"{name}{str(object_number)}",size)
+            object_number = object_number+1
+            
         
     else :   
         # For each selected objects, create a controller
